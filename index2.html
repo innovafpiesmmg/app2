@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutorial Interactivo: Fusionar Google Docs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Estilos para el bloque de código */
+        pre {
+            background-color: #2d3748; /* gray-800 */
+            color: #e2e8f0; /* gray-200 */
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            max-height: 600px;
+        }
+        code {
+            font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+            font-size: 0.875rem;
+        }
+        /* Botones de Pestaña */
+        .tab-button {
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+        .tab-button.active {
+            border-bottom-color: #3b82f6; /* blue-500 */
+            color: #1d4ed8; /* blue-700 */
+            font-weight: 600;
+        }
+        .tab-button:hover {
+            background-color: #f3f4f6; /* gray-100 */
+        }
+        
+        /* Botones de Análisis Interno */
+        .analysis-button {
+            transition: all 0.3s ease;
+        }
+        .analysis-button.active {
+            background-color: #dbeafe; /* blue-100 */
+            color: #1d4ed8; /* blue-700 */
+            font-weight: 600;
+        }
+        .analysis-content {
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Estilos para <code> dentro de texto normal */
+        p code, li code {
+            background-color: #eef2ff; /* indigo-50 */
+            color: #4338ca; /* indigo-700 */
+            padding: 0.125rem 0.375rem;
+            border-radius: 0.25rem;
+            font-weight: 600;
+            font-size: 0.875em;
+        }
+    </style>
+    <!-- Chosen Palette: Warm Neutrals & Blue Accent -->
+    <!-- Application Structure Plan: The SPA transforms a linear blog tutorial into an interactive, tab-based guide. The structure uses a main tab navigation for the 5 steps, allowing users to non-linearly explore the setup, server code, UI code, and usage instructions. This is more usable than a long scrolling page. Key interactions are the main navigation tabs and, within code-heavy steps (2 & 3), secondary 'analysis' buttons that reveal explanations for specific code functions. This 'progressive disclosure' model enhances learning and consumability. -->
+    <!-- Visualization & Content Choices: Report Info (Tutorial Text) -> Goal (Instruct) -> Viz (Styled HTML <p>, <ol>, <code>) -> Interaction (None). Report Info (Code.gs Snippet) -> Goal (Teach Code) -> Viz (Full code in <pre> block + "Code Analysis" section) -> Interaction (Clickable buttons for each function (onOpen, getFilesInFolder) to show/hide relevant explanations in the analysis panel via Vanilla JS). Report Info (Picker_Simple.html Snippet) -> Goal (Teach Code) -> Viz (Full code block + "Code Analysis" for HTML/CSS/JS) -> Interaction (Clickable buttons for each section). No charts (Chart.js/Plotly) are needed. If any were, they would be placed in styled, responsive containers as per the prompt's requirements. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-blue-800">Tutorial Interactivo</h1>
+            <p class="text-2xl text-gray-600 mt-2">Fusionar Múltiples Google Docs con un Script</p>
+        </header>
+
+        <!-- Navegación Principal por Pestañas -->
+        <nav class="flex flex-wrap justify-center border-b-2 border-gray-200 mb-8" id="main-tabs">
+            <button class="tab-button active py-4 px-6 text-lg" data-target="intro">Introducción</button>
+            <button class="tab-button py-4 px-6 text-lg" data-target="paso1">Paso 1: Configuración</button>
+            <button class="tab-button py-4 px-6 text-lg" data-target="paso2">Paso 2: Code.gs</button>
+            <button class="tab-button py-4 px-6 text-lg" data-target="paso3">Paso 3: Picker_Simple.html</button>
+            <button class="tab-button py-4 px-6 text-lg" data-target="paso4">Paso 4: Despliegue</button>
+            <button class="tab-button py-4 px-6 text-lg" data-target="paso5">Paso 5: Cómo Usarlo</button>
+        </nav>
+
+        <!-- Área de Contenido de las Pestañas -->
+        <main id="main-content-area" class="bg-white p-6 md:p-10 rounded-lg shadow-xl">
+
+            <!-- Contenido: Introducción -->
+            <div id="intro-content" class="tab-content space-y-6">
+                <h2 class="text-3xl font-semibold text-blue-700 mb-4">El Problema y La Solución</h2>
+                <p class="text-lg leading-relaxed">¿Alguna vez has tenido que combinar diez, veinte o más documentos de Google en un solo archivo maestro? Copiar y pegar manualmente no solo es tedioso, sino que también es propenso a errores de formato y omisiones. Es un trabajo que nadie quiere hacer.</p>
+                <p class="text-lg leading-relaxed">La buena noticia es que puedes automatizar todo este proceso con unas pocas líneas de código usando Google Apps Script.</p>
+                <p class="text-lg leading-relaxed">Este tutorial te guiará paso a paso para crear una herramienta personalizada que añade un menú a tu Google Sheets (o Google Docs). Con un clic, abrirás una interfaz sencilla para fusionar documentos perfectamente, todo en segundos.</p>
+                
+                <h3 class="text-2xl font-semibold text-blue-700 pt-4">¿Qué Construiremos?</h3>
+                <p class="text-lg">Construiremos un panel de control simple que:</p>
+                <ul class="list-disc list-inside text-lg space-y-2 pl-4">
+                    <li>Se abre desde un menú personalizado en Google Sheets o Docs.</li>
+                    <li>Te pide el <strong>ID de una carpeta</strong> de Google Drive.</li>
+                    <li>Lista todos los Google Docs dentro de esa carpeta.</li>
+                    <li>Te permite seleccionar y <strong>ordenar</strong> los archivos que deseas fusionar.</li>
+                    <li>Crea un <strong>nuevo Google Doc</strong> con el contenido de todos los archivos seleccionados, en el orden que especificaste.</li>
+                </ul>
+            </div>
+
+            <!-- Contenido: Paso 1 -->
+            <div id="paso1-content" class="tab-content hidden space-y-6">
+                <h2 class="text-3xl font-semibold text-blue-700 mb-4">Paso 1: Configurar el Entorno de Apps Script</h2>
+                <p class="text-lg leading-relaxed">Primero, decide dónde vivirá tu script. Funciona perfectamente tanto en Google Sheets como en Google Docs.</p>
+                <ol class="list-decimal list-inside text-lg space-y-4 pl-4">
+                    <li>Abre una nueva <strong>Hoja de Cálculo de Google</strong> (o un Documento de Google).</li>
+                    <li>En el menú superior, ve a <strong>Extensiones</strong> > <strong>Apps Script</strong>.</li>
+                    <li>Esto abrirá una nueva pestaña con el editor de scripts de Google. Borra cualquier código de ejemplo que aparezca en el archivo <code>Code.gs</code>.</li>
+                </ol>
+            </div>
+
+            <!-- Contenido: Paso 2 (Code.gs) -->
+            <div id="paso2-content" class="tab-content hidden">
+                <h2 class="text-3xl font-semibold text-blue-700 mb-6">Paso 2: El Código del Servidor (Code.gs)</h2>
+                <p class="text-lg leading-relaxed mb-6">Este es el cerebro de nuestra operación. Maneja la creación del menú, la búsqueda de archivos en Drive y el proceso de copia de contenido. Copia todo el código a continuación y pégalo en tu archivo <code>Code.gs</code>.</p>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Columna de Código -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-2">Código Completo de <code>Code.gs</code></h3>
+                        <pre><code>
+/**
+ * Se ejecuta CUANDO SE ABRE el archivo (Hoja de Cálculo o Documento).
+ * NO EJECUTAR MANUALMENTE DESDE EL EDITOR DE SCRIPTS.
+ * Agrega un menú personalizado para iniciar la interfaz de fusión.
+ */
+function onOpen() {
+  try {
+    // Intenta obtener la UI de la aplicación activa (Sheets o Docs)
+    let ui;
+    if (typeof SpreadsheetApp !== 'undefined' &amp;&amp; SpreadsheetApp.getActiveSpreadsheet()) {
+      ui = SpreadsheetApp.getUi();
+    } else if (typeof DocumentApp !== 'undefined' &amp;&amp; DocumentApp.getActiveDocument()) {
+      ui = DocumentApp.getUi();
+    } else {
+      Logger.log("No se pudo crear el menú. El script debe ejecutarse desde una Hoja de Cálculo o Documento.");
+      return;
+    }
+    
+    // Crea el menú
+    ui.createMenu('Fusionar Documentos')
+      .addItem('Abrir Interfaz de Fusión', 'mostrarInterfazFusionSimplificada')
+      .addToUi();
+      
+  } catch (e) {
+    Logger.log("Error en onOpen: " + e.toString());
+  }
+}
+
+/**
+ * Muestra la interfaz HTML (nuestro panel de control) como un diálogo modal.
+ */
+function mostrarInterfazFusionSimplificada() {
+  // Llama al archivo HTML que crearemos en el siguiente paso
+  const html = HtmlService.createHtmlOutputFromFile('Picker_Simple')
+      .setTitle('Fusionar Documentos de Drive')
+      .setWidth(700) 
+      .setHeight(580); 
+  
+  try {
+    // Muestra el diálogo en la aplicación activa
+    if (typeof SpreadsheetApp !== 'undefined' &amp;&amp; SpreadsheetApp.getActiveSpreadsheet()) {
+      SpreadsheetApp.getUi().showModalDialog(html, 'Fusionar Documentos de Google Drive');
+    } else if (typeof DocumentApp !== 'undefined' &amp;&amp; DocumentApp.getActiveDocument()) {
+      DocumentApp.getUi().showModalDialog(html, 'Fusionar Documentos de Google Drive');
+    } else {
+      Logger.log("No se pudo mostrar la interfaz. No hay una aplicación activa.");
+    }
+  } catch (e) {
+    Logger.log("Error al mostrar la interfaz: " + e.toString());
+  }
+}
+
+/**
+ * Obtiene los archivos de Google Docs de una carpeta específica por su ID.
+ * Esta función es llamada desde la interfaz HTML.
+ */
+function getFilesInFolder(folderId) {
+  try {
+    if (!folderId || folderId.trim() === "") {
+      return { error: "Por favor, proporciona un ID de carpeta." };
+    }
+    
+    const folder = DriveApp.getFolderById(folderId.trim());
+    const files = folder.getFilesByType(MimeType.GOOGLE_DOCS);
+    const fileList = [];
+    
+    // Recorre los archivos y los añade a una lista
+    while (files.hasNext()) {
+      const file = files.next();
+      fileList.push({ id: file.getId(), name: file.getName() });
+    }
+    
+    // Ordena los archivos alfabéticamente por nombre
+    fileList.sort((a, b) => a.name.localeCompare(b.name));
+    
+    return { files: fileList, folderName: folder.getName() };
+    
+  } catch (e) {
+    Logger.log("Error en getFilesInFolder: folderId='" + folderId + "', Error: " + e.toString());
+    // Manejo de errores comunes
+    if (e.message.includes("Argumento no válido: id") || e.message.includes("Not Found")) {
+        return { error: "Error: El ID de la carpeta ('" + folderId + "') no es válido, no existe o no tienes acceso. Verifica el ID." };
+    } else if (e.message.includes("no tienes permiso")) {
+        return { error: "Error: No tienes permiso para acceder a la carpeta con ID '" + folderId + "'." };
+    }
+    return { error: "Error al obtener archivos: " + e.message };
+  }
+}
+
+/**
+ * La función principal de fusión.
+ * Recibe la lista de IDs de archivos (en orden), el nombre del nuevo documento
+ * y un ID de carpeta de destino opcional.
+ */
+function mergeSelectedDocs(selectedFileIds, newDocName, targetFolderId) {
+  try {
+    if (!selectedFileIds || selectedFileIds.length === 0) {
+      return { error: "No se seleccionaron archivos para fusionar." };
+    }
+    
+    // Asigna un nombre por defecto si no se proporciona uno
+    if (!newDocName || newDocName.trim() === "") {
+      const now = new Date();
+      const formattedDate = now.getFullYear() + "-" + 
+                            ("0" + (now.getMonth() + 1)).slice(-2) + "-" + 
+                            ("0" + now.getDate()).slice(-2) + "_" + 
+                            ("0" + now.getHours()).slice(-2) + "-" + 
+                            ("0" + now.getMinutes()).slice(-2);
+      newDocName = "Documento Fusionado - " + formattedDate;
+    }
+
+    // Crea el nuevo documento
+    const newDoc = DocumentApp.create(newDocName);
+    const newDocBody = newDoc.getBody();
+    let outputFolder;
+
+    // Define dónde se guardará el nuevo archivo
+    if (targetFolderId &amp;&amp; targetFolderId.trim() !== "") {
+        try {
+            outputFolder = DriveApp.getFolderById(targetFolderId.trim());
+        } catch (e) {
+            Logger.log("ID de carpeta destino inválido: " + targetFolderId + ". Error: " + e.message);
+            return { error: "La carpeta destino con ID '" + targetFolderId + "' no es válida. El documento no fue creado."};
+        }
+    } else {
+        // Por defecto, se guarda en la raíz de "Mi unidad"
+        outputFolder = DriveApp.getRootFolder();
+    }
+
+    // El bucle de fusión
+    selectedFileIds.forEach((fileId, index) => {
+      if (!fileId) {
+        Logger.log("Se omitió un ID de archivo nulo en el índice: " + index);
+        return; 
+      }
+      try {
+        const sourceDoc = DocumentApp.openById(fileId);
+        const sourceBody = sourceDoc.getBody();
+        const totalElements = sourceBody.getNumChildren();
+
+        // Copia cada elemento (párrafo, tabla, lista) del documento fuente al nuevo
+        for (let i = 0; i &lt; totalElements; i++) {
+          const element = sourceBody.getChild(i).copy();
+          const type = element.getType();
+
+          if (type === DocumentApp.ElementType.PARAGRAPH) {
+            newDocBody.appendParagraph(element.asParagraph());
+          } else if (type === DocumentApp.ElementType.TABLE) {
+            newDocBody.appendTable(element.asTable());
+          } else if (type === DocumentApp.ElementType.LIST_ITEM) {
+            newDocBody.appendListItem(element.asListItem());
+          } else if (type === DocumentApp.ElementType.INLINE_IMAGE) {
+            newDocBody.appendParagraph(element.asParagraph());
+          } else if (type === DocumentApp.ElementType.HORIZONTAL_RULE) {
+            newDocBody.appendHorizontalRule();
+          } else {
+            // Intento genérico para otros tipos
+            try {
+              if (typeof element.asParagraph === 'function') {
+                  newDocBody.appendParagraph(element.asParagraph());
+              }
+            } catch(copyError) {
+              Logger.log("Error al copiar elemento: " + copyError.message);
+            }
+          }
+        }
+      } catch (docError) {
+          // Si un documento falla, añade una nota en el archivo fusionado y continúa
+          const fileName = DriveApp.getFileById(fileId).getName();
+          Logger.log("Error al procesar el documento '" + fileName + "': " + docError.message);
+          newDocBody.appendParagraph("--- Error: No se pudo fusionar el contenido del documento: " + fileName + " ---").editAsText().setItalic(true).setForegroundColor("#CC0000");
+      }
+
+      // Añade un salto de página entre documentos (excepto después del último)
+      if (index &lt; selectedFileIds.length - 1) {
+        newDocBody.appendPageBreak();
+      }
+    }); // Fin del bucle forEach
+
+    newDoc.saveAndClose();
+    const newFileInDrive = DriveApp.getFileById(newDoc.getId());
+    
+    // Mueve el archivo a la carpeta de destino
+    if (outputFolder.getId() !== DriveApp.getRootFolder().getId()) {
+        newFileInDrive.moveTo(outputFolder);
+    }
+
+    return {
+      success: "¡Documentos fusionados exitosamente!",
+      docUrl: newDoc.getUrl(),
+      folderName: outputFolder.getName()
+    };
+
+  } catch (e) {
+    Logger.log("Error en mergeSelectedDocs: " + e.toString() + " Stack: " + e.stack);
+    // Si la fusión falla, intenta borrar el archivo vacío que se creó
+    if (typeof newDoc !== 'undefined' &amp;&amp; newDoc &amp;&amp; newDoc.getId()) {
+        try {
+            DriveApp.getFileById(newDoc.getId()).setTrashed(true);
+            Logger.log("Documento parcialmente creado enviado a la papelera.");
+        } catch (trashError) {
+            Logger.log("Error al enviar a la papelera el documento fallido: " + trashError.toString());
+        }
+    }
+    return { error: "Error al fusionar documentos: " + e.message };
+  }
+}
+                        </code></pre>
+                    </div>
+                    <!-- Columna de Análisis -->
+                    <div id="paso2-analysis" class="analysis-container">
+                        <h3 class="text-xl font-semibold mb-2">Análisis del Código</h3>
+                        <p class="mb-4 text-gray-600">Haz clic en una función para entender qué hace.</p>
+                        <div class="flex flex-col space-y-2">
+                            <button class="analysis-button active w-full text-left p-3 rounded-md bg-gray-100 hover:bg-blue-50" data-target="analysis-onopen"><code>onOpen()</code></button>
+                            <button class="analysis-button w-full text-left p-3 rounded-md hover:bg-blue-50" data-target="analysis-mostrar"><code>mostrarInterfazFusionSimplificada()</code></button>
+                            <button class="analysis-button w-full text-left p-3 rounded-md hover:bg-blue-50" data-target="analysis-getfiles"><code>getFilesInFolder(folderId)</code></button>
+                            <button class="analysis-button w-full text-left p-3 rounded-md hover:bg-blue-50" data-target="analysis-merge"><code>mergeSelectedDocs(...)</code></button>
+                        </div>
+                        <div class="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                            <div id="analysis-onopen-content" class="analysis-content space-y-3">
+                                <h4 class="text-lg font-semibold text-blue-600">Función: <code>onOpen()</code></h4>
+                                <p>Esta es una función especial de Apps Script. Se ejecuta automáticamente cada vez que un usuario abre la Hoja de Cálculo o el Documento.</p>
+                                <p>Su único trabajo es detectar qué aplicación se está usando (Sheets o Docs) y luego usar la <code>.getUi()</code> para añadir un nuevo menú personalizado llamado "Fusionar Documentos".</p>
+                            </div>
+                            <div id="analysis-mostrar-content" class="analysis-content hidden space-y-3">
+                                <h4 class="text-lg font-semibold text-blue-600">Función: <code>mostrarInterfazFusionSimplificada()</code></h4>
+                                <p>Esta función es llamada cuando el usuario hace clic en el botón del menú que creamos con <code>onOpen()</code>.</p>
+                                <p>Usa <code>HtmlService.createHtmlOutputFromFile('Picker_Simple')</code> para cargar el contenido de nuestro archivo HTML, le da un título y un tamaño, y finalmente lo muestra como un diálogo modal (una ventana emergente) sobre la aplicación.</p>
+                            </div>
+                            <div id="analysis-getfiles-content" class="analysis-content hidden space-y-3">
+                                <h4 class="text-lg font-semibold text-blue-600">Función: <code>getFilesInFolder(folderId)</code></h4>
+                                <p>Esta es la primera función que llamamos desde nuestra interfaz HTML. Recibe el <code>folderId</code> que el usuario pegó.</p>
+                                <p>Utiliza <code>DriveApp.getFolderById()</code> para encontrar la carpeta, <code>.getFilesByType(MimeType.GOOGLE_DOCS)</code> para filtrar solo los Google Docs, y crea una lista de objetos (con <code>id</code> y <code>name</code>) de esos archivos.</p>
+                                <p>Finalmente, ordena la lista alfabéticamente y la devuelve a la interfaz HTML.</p>
+                            </div>
+                            <div id="analysis-merge-content" class="analysis-content hidden space-y-3">
+                                <h4 class="text-lg font-semibold text-blue-600">Función: <code>mergeSelectedDocs(...)</code></h4>
+                                <p>Esta es la función principal. Recibe la lista de IDs de archivos (en el orden correcto), el nombre del nuevo documento y un ID de carpeta de destino opcional.</p>
+                                <p><strong>Pasos Clave:</strong></p>
+                                <ul class="list-disc list-inside pl-4 space-y-2">
+                                    <li>Crea un nuevo documento con <code>DocumentApp.create(newDocName)</code>.</li>
+                                    <li>Determina la carpeta de destino (la raíz de "Mi unidad" o la especificada).</li>
+                                    <li>Recorre (<code>forEach</code>) cada <code>fileId</code> en la lista.</li>
+                                    <li>Para cada ID, abre el documento fuente (<code>DocumentApp.openById()</code>).</li>
+                                    <li>Recorre (<code>for</code>) cada elemento (párrafo, tabla, etc.) en el cuerpo del documento fuente.</li>
+                                    <li>Copia (<code>.copy()</code>) cada elemento y lo añade (<code>.append...()</code>) al final del nuevo documento.</li>
+                                    <li>Añade un <code>.appendPageBreak()</code> entre documentos.</li>
+                                    <li>Guarda el nuevo documento y lo mueve a la carpeta de destino.</li>
+                                    <li>Devuelve un objeto de éxito con la URL del nuevo archivo.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contenido: Paso 3 (Picker_Simple.html) -->
+            <div id="paso3-content" class="tab-content hidden">
+                <h2 class="text-3xl font-semibold text-blue-700 mb-6">Paso 3: La Interfaz de Usuario (Picker_Simple.html)</h2>
+                <p class="text-lg leading-relaxed mb-6">Este archivo contiene todo el HTML (estructura), CSS (estilos) y JavaScript (interactividad) para la ventana emergente. Crea un nuevo archivo HTML en el editor de Apps Script (<code>Archivo > Nuevo > Archivo HTML</code>) y nómbralo exactamente <code>Picker_Simple</code>. Pega el siguiente código.</p>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Columna de Código -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-2">Código Completo de <code>Picker_Simple.html</code></h3>
+                        <pre><code>
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;base target="_top"&gt;
+  &lt;style&gt;
+    /* Estilos básicos para una interfaz limpia y moderna */
+    body {
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: #f4f7f6;
+      color: #333;
+      font-size: 14px;
+    }
+    .container {
+      background-color: #fff;
+      padding: 20px 30px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h2 {
+      color: #2077D0;
+      text-align: center;
+      margin-top: 0;
+      margin-bottom: 25px;
+      font-weight: 500;
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+      margin-bottom: 6px;
+      font-weight: 500;
+      color: #555;
+    }
+    input[type="text"] {
+      width: calc(100% - 22px);
+      padding: 10px;
+      margin-bottom: 12px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      box-sizing: border-box;
+      transition: border-color 0.3s ease;
+    }
+    input[type="text"]:focus {
+      border-color: #2077D0;
+      outline: none;
+    }
+    button {
+      background-color: #2077D0;
+      color: white;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 15px;
+      margin-top: 10px;
+      margin-bottom: 10px;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    button:hover {
+      background-color: #1a63ab;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+    button:disabled {
+      background-color: #bcc1c5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    /* Área de entrada de la carpeta */
+    .folder-input-area {
+      margin-bottom: 20px;
+      padding: 15px;
+      background-color: #e9f2fa;
+      border-radius: 5px;
+      border: 1px solid #c5d9ea;
+    }
+    .folder-input-area p {
+        margin-top: 0;
+        font-size: 0.9em;
+        color: #31708f;
+        line-height: 1.4;
+    }
+    #currentFolderNameDisplay {
+      font-weight: bold;
+      color: #1a63ab;
+      margin-top: 5px;
+      display: block;
+    }
+    /* Columnas para las listas de archivos */
+    .columns { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+    .column { flex: 1; min-width: 250px; background-color: #f9f9f9; padding: 15px; border-radius: 5px; border: 1px solid #eee; min-height: 150px; }
+    .column h3 { margin-top: 0; font-size: 16px; color: #333; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+    
+    /* Estilos de los elementos de archivo */
+    .file-item, .selected-file-item { padding: 8px 10px; border-bottom: 1px solid #eaeaea; display: flex; align-items: center; justify-content: space-between; font-size: 13px; background-color: #fff; margin-bottom: 5px; border-radius: 4px; word-break: break-all; }
+    .file-item:last-child, .selected-file-item:last-child { border-bottom: none; }
+    .file-item button, .selected-file-item button { padding: 4px 8px; font-size: 12px; margin-left: 5px; background-color: #6c757d; min-width: 30px; }
+    .file-item button { background-color: #28a745; }
+    .selected-file-item .order-buttons button { background-color: #5A9BD5; }
+    .selected-file-item .remove-button { background-color: #dc3545; }
+    .file-item button:hover, .selected-file-item button:hover { opacity: 0.85; }
+    
+    /* Mensajes de estado (éxito, error, info) */
+    #status { margin-top: 20px; padding: 12px; border-radius: 5px; font-size: 14px; line-height: 1.5; display: none; }
+    .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; display: block; }
+    .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; display: block; }
+    .info { background-color: #e2f3fe; color: #0c5460; border: 1px solid #bee5eb; display: block; }
+    
+    /* Indicador de carga */
+    .loader { border: 4px solid #f3f3f3; border-top: 4px solid #2077D0; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; display: none; margin: 15px auto; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    
+    .file-list { max-height: 200px; overflow-y: auto; padding-right: 5px; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class="container"&gt;
+    &lt;h2&gt;Fusionar Documentos de Google Drive&lt;/h2&gt;
+
+    &lt;div class="folder-input-area"&gt;
+      &lt;label for="folderIdInput"&gt;ID de la Carpeta de Drive de Origen:&lt;/label&gt;
+      &lt;p&gt;Abre la carpeta en Google Drive. El ID es la parte final de la URL. &lt;br&gt;Ej: Si la URL es &lt;code&gt;.../folders/ABC123XYZ&lt;/code&gt;, el ID es &lt;code&gt;ABC123XYZ&lt;/code&gt;.&lt;/p&gt;
+      &lt;input type="text" id="folderIdInput" placeholder="Pega el ID de la carpeta aquí"&gt;
+      &lt;button onclick="listFilesFromFolder()" id="listFolderButton"&gt;Listar Archivos de Carpeta&lt;/button&gt;
+      &lt;span id="currentFolderNameDisplay"&gt;Carpeta no especificada.&lt;/span&gt;
+    &lt;/div&gt;
+
+    &lt;div class="columns"&gt;
+      &lt;div class="column"&gt;
+        &lt;h3&gt;Archivos Disponibles (ordenados alfabéticamente)&lt;/h3&gt;
+        &lt;div id="availableFilesList" class="file-list"&gt;
+          &lt;p class="info" style="margin:0;"&gt;Ingresa un ID de carpeta y haz clic en "Listar Archivos...".&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class="column"&gt;
+        &lt;h3&gt;Archivos Seleccionados (en orden de fusión)&lt;/h3&gt;
+        &lt;div id="selectedFilesList" class="file-list"&gt;
+          &lt;p class="info" style="margin:0;"&gt;Añade archivos desde la lista de disponibles.&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;label for="newDocName"&gt;Nombre del Documento Fusionado:&lt;/label&gt;
+    &lt;input type="text" id="newDocName" placeholder="Ej: Informe Consolidado (Automático si se deja vacío)"&gt;
+
+    &lt;label for="targetFolderIdInput"&gt;ID Carpeta Destino (opcional, si no se especifica se guarda en la raíz):&lt;/label&gt;
+    &lt;input type="text" id="targetFolderIdInput" placeholder="Pega el ID de la carpeta destino aquí"&gt;
+
+    &lt;button onclick="processMerge()" id="mergeButton"&gt;Fusionar Documentos&lt;/button&gt;
+    &lt;div class="loader" id="loader"&gt;&lt;/div&gt;
+    &lt;div id="status"&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;script&gt;
+    // Almacena el estado de los archivos
+    let allAvailableFiles = [];
+    let orderedSelectedFiles = [];
+
+    document.getElementById('mergeButton').disabled = true;
+
+    // Muestra u oculta el indicador de carga y deshabilita botones
+    function showLoader(isLoading) {
+      document.getElementById('loader').style.display = isLoading ? 'block' : 'none';
+      document.getElementById('listFolderButton').disabled = isLoading;
+      document.getElementById('mergeButton').disabled = isLoading || orderedSelectedFiles.length === 0;
+    }
+
+    // Muestra un mensaje de estado (éxito, error, info)
+    function updateStatus(message, type, isHtml = false) {
+      const statusDiv = document.getElementById('status');
+      if (isHtml) {
+        statusDiv.innerHTML = message;
+      } else {
+        statusDiv.textContent = message;
+      }
+      statusDiv.className = type;
+    }
+
+    // Llama a la función getFilesInFolder de Code.gs
+    function listFilesFromFolder() {
+      const folderId = document.getElementById('folderIdInput').value.trim();
+      if (!folderId) {
+        updateStatus("Por favor, ingresa un ID de carpeta.", "error");
+        document.getElementById('currentFolderNameDisplay').textContent = "ID de carpeta no proporcionado.";
+        return;
+      }
+      
+      showLoader(true);
+      updateStatus("Listando archivos de la carpeta: " + folderId + "...", "info");
+      document.getElementById('currentFolderNameDisplay').textContent = "Cargando...";
+      allAvailableFiles = [];
+      orderedSelectedFiles = []; 
+      renderAvailableFiles(); // Limpia las listas
+      renderSelectedFiles();
+
+      google.script.run
+        .withSuccessHandler(response => {
+          showLoader(false);
+          if (response.error) {
+            updateStatus("Error al listar archivos: " + response.error, "error");
+            document.getElementById('currentFolderNameDisplay').textContent = "Error al cargar carpeta.";
+            return;
+          }
+          allAvailableFiles = response.files;
+          document.getElementById('currentFolderNameDisplay').textContent = `Carpeta: ${escapeHtml(response.folderName || folderId)}`;
+
+          if (allAvailableFiles.length === 0) {
+            updateStatus("No se encontraron Documentos de Google en esta carpeta.", "info");
+          } else {
+            updateStatus(`Archivos listados de '${escapeHtml(response.folderName || folderId)}'. Añade a la lista de seleccionados.`, "success");
+          }
+          renderAvailableFiles();
+        })
+        .withFailureHandler(error => {
+          showLoader(false);
+          updateStatus("Error de comunicación al listar archivos: " + error.message, "error");
+          document.getElementById('currentFolderNameDisplay').textContent = "Error de comunicación.";
+        })
+        .getFilesInFolder(folderId);
+    }
+
+    // Dibuja la lista de archivos disponibles
+    function renderAvailableFiles() {
+      const listDiv = document.getElementById('availableFilesList');
+      listDiv.innerHTML = '';
+      const folderId = document.getElementById('folderIdInput').value;
+
+      if (!folderId &amp;&amp; allAvailableFiles.length === 0) {
+         listDiv.innerHTML = '&lt;p class="info" style="margin:0;"&gt;Ingresa un ID de carpeta y haz clic en "Listar Archivos...".&lt;/p&gt;';
+         return;
+      }
+       if (folderId &amp;&amp; allAvailableFiles.length === 0) {
+         listDiv.innerHTML = '&lt;p class="info" style="margin:0;"&gt;No se encontraron documentos o la carpeta está vacía/no accesible.&lt;/p&gt;';
+         return;
+      }
+
+      allAvailableFiles.forEach(file => {
+        if (!orderedSelectedFiles.some(sf => sf.id === file.id)) {
+          const item = document.createElement('div');
+          item.className = 'file-item';
+          item.innerHTML = `
+            &lt;span&gt;${escapeHtml(file.name)}&lt;/span&gt;
+            &lt;button onclick="addFileToSelected('${file.id}')" title="Añadir ${escapeHtml(file.name)} a la selección"&gt;&amp;rarr;&lt;/button&gt;
+          `;
+          listDiv.appendChild(item);
+        }
+      });
+    }
+
+    // Dibuja la lista de archivos seleccionados
+    function renderSelectedFiles() {
+      const listDiv = document.getElementById('selectedFilesList');
+      listDiv.innerHTML = '';
+
+      if (orderedSelectedFiles.length === 0) {
+        listDiv.innerHTML = '&lt;p class="info" style="margin:0;"&gt;Añade archivos desde la lista de disponibles.&lt;/p&gt;';
+        document.getElementById('mergeButton').disabled = true;
+        return;
+      }
+
+      document.getElementById('mergeButton').disabled = false;
+      orderedSelectedFiles.forEach((file, index) => {
+        const item = document.createElement('div');
+        item.className = 'selected-file-item';
+        item.innerHTML = `
+          &lt;span&gt;${index + 1}. ${escapeHtml(file.name)}&lt;/span&gt;
+          &lt;span class="order-buttons"&gt;
+            &lt;button onclick="moveFile(${index}, -1)" ${index === 0 ? 'disabled' : ''} title="Mover Arriba"&gt;↑&lt;/button&gt;
+            &lt;button onclick="moveFile(${index}, 1)" ${index === orderedSelectedFiles.length - 1 ? 'disabled' : ''} title="Mover Abajo"&gt;↓&lt;/button&gt;
+            &lt;button onclick="removeFileFromSelected(${index})" class="remove-button" title="Quitar ${escapeHtml(file.name)} de la selección"&gt;X&lt;/button&gt;
+          &lt;/span&gt;
+        `;
+        listDiv.appendChild(item);
+      });
+    }
+    
+    // Función de utilidad para evitar problemas de seguridad (XSS)
+    function escapeHtml(unsafe) {
+        if (typeof unsafe !== 'string') return '';
+        return unsafe
+             .replace(/&/g, "&amp;amp;")
+             .replace(/&lt;/g, "&amp;lt;")
+             .replace(/&gt;/g, "&amp;gt;")
+             .replace(/"/g, "&amp;quot;")
+             .replace(/'/g, "&amp;#039;");
+    }
+
+    // Mueve un archivo de "disponibles" a "seleccionados"
+    function addFileToSelected(fileId) {
+      const fileToAdd = allAvailableFiles.find(f => f.id === fileId);
+      if (fileToAdd &amp;&amp; !orderedSelectedFiles.some(sf => sf.id === fileId)) {
+        orderedSelectedFiles.push(fileToAdd);
+        renderAvailableFiles();
+        renderSelectedFiles();
+      }
+    }
+
+    // Quita un archivo de "seleccionados" y lo devuelve a "disponibles"
+    function removeFileFromSelected(index) {
+      orderedSelectedFiles.splice(index, 1);
+      renderAvailableFiles();
+      renderSelectedFiles();
+    }
+
+    // Cambia el orden de un archivo en la lista de seleccionados
+    function moveFile(index, direction) {
+      const newIndex = index + direction;
+      if (newIndex &gt;= 0 &amp;&amp; newIndex &lt; orderedSelectedFiles.length) {
+        // Intercambia elementos
+        [orderedSelectedFiles[index], orderedSelectedFiles[newIndex]] = [orderedSelectedFiles[newIndex], orderedSelectedFiles[index]];
+        renderSelectedFiles();
+      }
+    }
+
+    // Llama a la función mergeSelectedDocs de Code.gs
+    function processMerge() {
+      const newDocName = document.getElementById('newDocName').value.trim();
+      const targetFolderId = document.getElementById('targetFolderIdInput').value.trim();
+
+      if (orderedSelectedFiles.length === 0) {
+        updateStatus("Por favor, selecciona al menos un archivo para fusionar.", "error");
+        return;
+      }
+      
+      showLoader(true);
+      updateStatus("Fusionando documentos... Esto puede tardar unos momentos.", "info");
+      const fileIdsToMerge = orderedSelectedFiles.map(file => file.id);
+
+      google.script.run
+        .withSuccessHandler(response => {
+          showLoader(false);
+          if (response.error) {
+            updateStatus("Error al fusionar: " + response.error, "error");
+          } else {
+            // ¡Éxito! Muestra un enlace al nuevo documento
+            let successMessage = `${escapeHtml(response.success)} &lt;a href="${response.docUrl}" target="_blank" rel="noopener noreferrer"&gt;Abrir documento fusionado&lt;/a&gt;.`;
+            if (response.folderName) {
+                successMessage += ` Guardado en la carpeta: "${escapeHtml(response.folderName)}".`;
+            }
+            updateStatus(successMessage, "success", true);
+          }
+        })
+        .withFailureHandler(error => {
+          showLoader(false);
+          updateStatus("Error de comunicación al fusionar: " + error.message, "error");
+        })
+        .mergeSelectedDocs(fileIdsToMerge, newDocName, targetFolderId);
+    }
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+                        </code></pre>
+                    </div>
+                    <!-- Columna de Análisis -->
+                    <div id="paso3-analysis" class="analysis-container">
+                        <h3 class="text-xl font-semibold mb-2">Análisis del Código</h3>
+                        <p class="mb-4 text-gray-600">Este archivo se divide en tres partes:</p>
+                        <div class="flex flex-col space-y-2">
+                            <button class="analysis-button active w-full text-left p-3 rounded-md bg-gray-100 hover:bg-blue-50" data-target="analysis-html">1. HTML (Estructura)</button>
+                            <button class="analysis-button w-full text-left p-3 rounded-md hover:bg-blue-50" data-target="analysis-css">2. CSS (Estilos)</button>
+                            <button class="analysis-button w-full text-left p-3 rounded-md hover:bg-blue-50" data-target="analysis-js">3. JavaScript (Lógica)</button>
+                        </div>
+                        <div class="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                            <div id="analysis-html-content" class="analysis-content space-y-3">
+                                <h4 class="text-lg font-semibold text-blue-600">HTML (Estructura)</h4>
+                                <p>El HTML define la estructura de la interfaz. Los elementos clave son:</p>
+                                <ul class="list-disc list-inside pl-4 space-y-2">
+                                    <li>Un <code>&lt;input&gt;</code> (<code>#folderIdInput</code>) para que el usuario pegue el ID de la carpeta.</li>
+                                    <li>Un <code>&lt;button&gt;</code> (<code>#listFolderButton</code>) para iniciar el listado de archivos.</li>
+                                    <li>Dos <code>&lt;div&gt;</code> (<code>#availableFilesList</code> y <code>#selectedFilesList</code>) que actúan como contenedores para las listas de archivos.</li>
+                                    <li>Inputs para <code>#newDocName</code> y <code>#targetFolderIdInput</code>.</li>
+                                    <li>El botón principal <code>#mergeButton</code> para iniciar la fusión.</li>
+                                    <li>Un <code>&lt;div&gt;</code> <code>#loader</code> (el spinner) y un <code>&lt;div&gt;</code> <code>#status</code> para mensajes.</li>
+                                </ul>
+                            </div>
+                            <div id="analysis-css-content" class="analysis-content hidden space-y-3">
+                                <h4 class="text-lg font-semibold text-blue-600">CSS (Estilos)</h4>
+                                <p>El CSS está escrito dentro de la etiqueta <code>&lt;style&gt;</code>. Le da a la interfaz su aspecto limpio y moderno. No estás usando Tailwind aquí, sino CSS simple.</p>
+                                <p>Define los colores de los botones, el diseño de dos columnas (<code>.columns</code>), los estilos para los mensajes de éxito/error, y la animación de carga (<code>.loader</code>).</p>
+                            </div>
+                            <div id="analysis-js-content" class="analysis-content hidden space-y-3">
+                                <h4 class="text-lg font-semibold text-blue-600">JavaScript (Lógica del Cliente)</h4>
+                                <p>Este es el código más importante dentro de la etiqueta <code>&lt;script&gt;</code>. Se encarga de la interactividad:</p>
+                                <ul class="list-disc list-inside pl-4 space-y-2">
+                                    <li><code>google.script.run</code>: Este es el objeto mágico que permite al JavaScript del lado del cliente (HTML) llamar a las funciones del lado del servidor (<code>Code.gs</code>).</li>
+                                    <li><code>.withSuccessHandler(response)</code>: Es una función de callback que se ejecuta si la función de <code>Code.gs</code> tiene éxito y devuelve datos (la lista de archivos o el mensaje de éxito).</li>
+                                    <li><code>.withFailureHandler(error)</code>: Se ejecuta si la función de <code>Code.gs</code> falla.</li>
+                                    <li><code>listFilesFromFolder()</code>: Llama a <code>google.script.run.getFilesInFolder()</code> y usa la respuesta para llenar la lista <code>allAvailableFiles</code>.</li>
+                                    <li><code>renderAvailableFiles()</code> / <code>renderSelectedFiles()</code>: Actualizan dinámicamente el HTML de las listas de archivos.</li>
+                                    <li><code>addFileToSelected()</code> / <code>removeFileFromSelected()</code> / <code>moveFile()</code>: Manejan la lógica de mover archivos entre las listas y reordenarlos.</li>
+                                    <li><code>processMerge()</code>: Recoge todos los datos (IDs de archivos en orden, nombre nuevo) y llama a <code>google.script.run.mergeSelectedDocs()</code> para iniciar la fusión.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contenido: Paso 4 -->
+            <div id="paso4-content" class="tab-content hidden space-y-6">
+                <h2 class="text-3xl font-semibold text-blue-700 mb-4">Paso 4: ¡Guarda, Recarga y Autoriza!</h2>
+                <ol class="list-decimal list-inside text-lg space-y-4 pl-4">
+                    <li><strong>Guarda ambos archivos:</strong> En el editor de Apps Script, asegúrate de haber guardado los cambios en <code>Code.gs</code> y <code>Picker_Simple.html</code> (haz clic en el icono del disquete 💾).</li>
+                    <li><strong>Recarga tu Google Sheet/Doc:</strong> Vuelve a la pestaña de tu Hoja de Cálculo o Documento y actualiza la página (F5 o Cmd+R).</li>
+                    <li><strong>Espera el menú:</strong> Puede tardar unos segundos, pero ahora deberías ver un nuevo menú en la barra de herramientas llamado <strong>"Fusionar Documentos"</strong>.</li>
+                    <li><strong>Ejecuta y Autoriza:</strong>
+                        <ul class="list-disc list-inside pl-6 mt-2 space-y-2">
+                            <li>Haz clic en "Fusionar Documentos" > "Abrir Interfaz de Fusión".</li>
+                            <li>La primera vez que lo hagas, Google te pedirá <strong>autorización</strong> para que el script pueda acceder a tus archivos de Drive y crear documentos.</li>
+                            <li>Sigue los pasos. Es posible que veas una advertencia de "Aplicación no verificada". Esto es normal para scripts personales. Haz clic en "Configuración avanzada" y luego en "Ir a (nombre de tu proyecto) (no seguro)".</li>
+                            <li>Concede los permisos.</li>
+                        </ul>
+                    </li>
+                </ol>
+            </div>
+
+            <!-- Contenido: Paso 5 -->
+            <div id="paso5-content" class="tab-content hidden space-y-6">
+                <h2 class="text-3xl font-semibold text-blue-700 mb-4">Paso 5: Cómo Usar tu Nueva Herramienta</h2>
+                <p class="text-lg leading-relaxed">Una vez autorizado, el panel de control se abrirá cada vez que lo llames desde el menú.</p>
+                <ol class="list-decimal list-inside text-lg space-y-4 pl-4">
+                    <li>
+                        <strong>Busca el ID de tu Carpeta de Origen:</strong> Ve a Google Drive y abre la carpeta que contiene los Google Docs que quieres fusionar. Mira la barra de direcciones de tu navegador. La URL se verá así:
+                        <br>
+                        <code>https://drive.google.com/drive/folders/1a2b3c4D_e5f6g7H-i8j9k0L</code>
+                        <br>
+                        El ID de la carpeta es esa última parte: <code>1a2b3c4D_e5f6g7H-i8j9k0L</code>.
+                    </li>
+                    <li>
+                        <strong>Pega el ID:</strong> Pega ese ID en el campo "ID de la Carpeta de Drive de Origen" en tu panel de control y haz clic en "Listar Archivos de Carpeta".
+                    </li>
+                    <li>
+                        <strong>Selecciona y Ordena:</strong>
+                        <ul class="list-disc list-inside pl-6 mt-2 space-y-2">
+                            <li>Los Google Docs de esa carpeta aparecerán en la columna "Archivos Disponibles".</li>
+                            <li>Haz clic en el botón verde <code>→</code> para mover los archivos que quieras a la columna "Archivos Seleccionados".</li>
+                            <li>En la columna de seleccionados, usa los botones <code>↑</code> y <code>↓</code> para definir el orden exacto de la fusión.</li>
+                        </ul>
+                    </li>
+                    <li>
+                        <strong>Nombra tu Archivo:</strong> Dale un nombre a tu nuevo documento fusionado. Si lo dejas en blanco, se generará un nombre con la fecha y hora.
+                    </li>
+                    <li>
+                        <strong>(Opcional) Carpeta Destino:</strong> Si quieres guardar el archivo fusionado en una carpeta específica, pega el ID de esa carpeta en el campo "ID Carpeta Destino". Si lo dejas vacío, se guardará en la raíz de tu "Mi unidad".
+                    </li>
+                    <li>
+                        <strong>¡Fusiona!</strong> Haz clic en el botón "Fusionar Documentos".
+                    </li>
+                </ol>
+                <p class="text-lg leading-relaxed mt-4 p-4 bg-green-50 border border-green-200 rounded-lg">En unos segundos (o minutos, si son muchos archivos), verás un mensaje de éxito con un enlace para abrir tu nuevo documento maestro.</p>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const mainTabs = document.getElementById('main-tabs');
+            const mainContents = document.getElementById('main-content-area').children;
+
+            // Función para cambiar la pestaña principal
+            mainTabs.addEventListener('click', (e) => {
+                const targetButton = e.target.closest('button.tab-button');
+                if (!targetButton) return;
+
+                const targetId = targetButton.getAttribute('data-target');
+
+                // Actualizar botones de pestaña
+                mainTabs.querySelectorAll('.tab-button').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                targetButton.classList.add('active');
+
+                // Actualizar contenido
+                Array.from(mainContents).forEach(content => {
+                    if (content.id === `${targetId}-content`) {
+                        content.classList.remove('hidden');
+                    } else {
+                        content.classList.add('hidden');
+                    }
+                });
+            });
+
+            // Función para manejar las pestañas de análisis de código
+            function setupAnalysisTabs(containerId) {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                
+                const analysisButtons = container.querySelectorAll('.analysis-button');
+                const analysisContents = container.querySelectorAll('.analysis-content');
+
+                analysisButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        const targetId = button.getAttribute('data-target');
+
+                        // Botones
+                        analysisButtons.forEach(btn => btn.classList.remove('active', 'bg-gray-100'));
+                        button.classList.add('active');
+
+                        // Contenidos
+                        analysisContents.forEach(content => {
+                            if (content.id === `${targetId}-content`) {
+                                content.classList.remove('hidden');
+                            } else {
+                                content.classList.add('hidden');
+                            }
+                        });
+                    });
+                });
+            }
+
+            // Inicializar las pestañas de análisis para Paso 2 y Paso 3
+            setupAnalysisTabs('paso2-analysis');
+            setupAnalysisTabs('paso3-analysis');
+        });
+    </script>
+</body>
+</html>
